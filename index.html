@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIRE Ultimate Simulator & Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #10b981;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 32px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* モード選択画面 */
+        #mode-screen {
+            text-align: center;
+        }
+
+        .mode-btn {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            margin: 16px 0;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn:hover {
+            border-color: var(--primary-color);
+            background: #eff6ff;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background-color: #e2e8f0;
+            border-radius: 3px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            display: none;
+        }
+
+        .question-card.active {
+            display: block;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            color: #0f172a;
+            line-height: 1.4;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 24px;
+            box-sizing: border-box;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-next {
+            background-color: var(--primary-color);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-next:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn-back {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-back:hover {
+            background-color: #cbd5e1;
+        }
+
+        /* 結果画面 & スライダー */
+        #result-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .score-row {
+            display: flex;
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .score-box {
+            flex: 1;
+            background: #f1f5f9;
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        .large-number {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 4px;
+        }
+
+        .chart-box {
+            margin: 24px 0;
+            max-height: 300px;
+        }
+
+        .advice-box {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary-color);
+            padding: 16px;
+            border-radius: 0 12px 12px 0;
+            text-align: left;
+            margin-top: 16px;
+            font-size: 0.95rem;
+        }
+
+        .slider-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 24px;
+            text-align: left;
+        }
+
+        .slider-group {
+            margin-bottom: 16px;
+        }
+
+        .slider-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #334155;
+        }
+
+        .slider-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-control input[type="range"] {
+            flex: 1;
+        }
+
+        .slider-val {
+            width: 70px;
+            text-align: right;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .history-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            color: #166534;
+            display: none;
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div id="history-banner" class="history-box"></div>
+
+        <div id="mode-screen">
+            <h2 style="font-size: 1.6rem; margin-bottom: 8px;">FIRE精密シミュレーター</h2>
+            <div class="subtitle">あなたに最適なライフプランと資産偏差値を測定します</div>
+            <button class="mode-btn" onclick="startApp('quick')">⚡ クイック診断 (主要5項目でざっくり測定)</button>
+            <button class="mode-btn" style="border-color: #cbd5e1;" onclick="startApp('pro')">🔍 精密プロ診断
+                (ライフイベント考慮15項目)</button>
+        </div>
+
+        <div class="progress-container" id="progress-wrapper">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div id="questions-form" style="display:none;">
+            <div class="question-card" data-step="1">
+                <h2>① 現在の年齢を教えてください</h2>
+                <div class="subtitle">1問目</div>
+                <input type="number" id="currentAge" placeholder="例: 30">
+                <button class="btn-next" onclick="nextStep(1)">次へ</button>
+            </div>
+            <div class="question-card" data-step="2">
+                <h2>② 現在の手取り年収はどのくらいですか？（万円）</h2>
+                <div class="subtitle">2問目</div>
+                <input type="number" id="annualIncome" placeholder="例: 400">
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(2)">戻る</button><button
+                        class="btn-next" onclick="nextStep(2)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="3">
+                <h2>③ 現在の居住地エリアはどこですか？</h2>
+                <div class="subtitle">3問目</div>
+                <select id="region">
+                    <option value="tokyo_center">都内</option>
+                    <option value="tokyo_suburb">埼玉、千葉、神奈川</option>
+                    <option value="local_metro">地方大都市</option>
+                    <option value="local_city">地方</option>
+                    <option value="other">その他</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(3)">戻る</button><button
+                        class="btn-next" onclick="nextStep(3)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="4">
+                <h2>④ 現在の総資産額はどのくらいですか？（万円）</h2>
+                <div class="subtitle">4問目</div>
+                <input type="number" id="currentAsset" placeholder="例: 500">
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(4)">戻る</button><button
+                        class="btn-next" onclick="handleModeNext(4)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="5">
+                <h2>⑤ 年間の生活費はどのくらいですか？（万円）</h2>
+                <div class="subtitle">5問目</div>
+                <input type="number" id="annualExpense" placeholder="例: 300">
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(5)">戻る</button><button
+                        class="btn-next" onclick="nextStep(5)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="6">
+                <h2>⑥ 年間の貯蓄・投資に回せる金額（入金力）は？（万円）</h2>
+                <div class="subtitle">6問目</div>
+                <input type="number" id="annualInput" placeholder="例: 200">
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(6)">戻る</button><button
+                        class="btn-next" onclick="nextStep(6)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="7">
+                <h2>⑦ 主な投資スタイルはどれですか？</h2>
+                <div class="subtitle">7問目</div>
+                <select id="investStyle">
+                    <option value="index">インデックス投資中心 (想定年利 5%)</option>
+                    <option value="dividend">高配当・優待株中心 (想定年利 4%)</option>
+                    <option value="active">アクティブ・個別株中心 (想定年利 6%)</option>
+                    <option value="cash">現金・債券中心 (想定年利 0.5%)</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(7)">戻る</button><button
+                        class="btn-next" onclick="nextStep(7)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="8">
+                <h2>⑧ 何歳までにリタイアしたいですか？（目標年齢）</h2>
+                <div class="subtitle">8問目</div>
+                <input type="number" id="targetAge" placeholder="例: 50">
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(8)">戻る</button><button
+                        class="btn-next" onclick="nextStep(8)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="9">
+                <h2>⑨ 目標とするFIREの形はどちらですか？</h2>
+                <div class="subtitle">9問目</div>
+                <select id="fireType">
+                    <option value="side">サイドFIRE (リタイア後も副業や労働収入あり)</option>
+                    <option value="full">完全FIRE (資産収入だけで完全にリタイア)</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(9)">戻る</button><button
+                        class="btn-next" onclick="nextStep(9)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="10">
+                <h2>⑩ リタイア後の想定生活費は現在と比べてどうしますか？</h2>
+                <div class="subtitle">10問目</div>
+                <select id="afterExpenseStyle">
+                    <option value="keep">現在の水準を維持する</option>
+                    <option value="down">生活費を少し下げる</option>
+                    <option value="up">生活費を上げる</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(10)">戻る</button><button
+                        class="btn-next" onclick="nextStep(10)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="11">
+                <h2>⑪ 住宅ローンの状況について教えてください</h2>
+                <div class="subtitle">11問目</div>
+                <select id="housingLoan">
+                    <option value="none">なし（賃貸、または完済）</option>
+                    <option value="under2000">あり：残債2,000万円未満</option>
+                    <option value="under4000">あり：残債2,000万〜4,000万円</option>
+                    <option value="over4000">あり：残債4,000万円以上</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(11)">戻る</button><button
+                        class="btn-next" onclick="nextStep(11)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="12">
+                <h2>⑫ 今後の結婚の予定はありますか？</h2>
+                <div class="subtitle">12問目</div>
+                <select id="marriage">
+                    <option value="married">既婚</option>
+                    <option value="plan">予定あり・同棲中</option>
+                    <option value="single">独身</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(12)">戻る</button><button
+                        class="btn-next" onclick="nextStep(12)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="13">
+                <h2>⑬ 将来希望する、または現在いるお子様の人数は？</h2>
+                <div class="subtitle">13問目</div>
+                <select id="children">
+                    <option value="0">0人</option>
+                    <option value="1">1人</option>
+                    <option value="2">2人以上</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(13)">戻る</button><button
+                        class="btn-next" onclick="nextStep(13)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="14">
+                <h2>⑭ 将来、地方へ移住する予定や希望はありますか？</h2>
+                <div class="subtitle">14問目</div>
+                <select id="migration">
+                    <option value="no">なし</option>
+                    <option value="yes">あり</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(14)">戻る</button><button
+                        class="btn-next" onclick="nextStep(14)">次へ</button></div>
+            </div>
+            <div class="question-card" data-step="15">
+                <h2>⑮ リタイア後、見込める副業・事業収入は月あたりどのくらいですか？</h2>
+                <div class="subtitle">15問目</div>
+                <select id="sideIncome">
+                    <option value="0">0円</option>
+                    <option value="5">月5万円程度</option>
+                    <option value="10">月10万円程度</option>
+                    <option value="20">月20万円以上</option>
+                </select>
+                <div class="btn-group"><button class="btn-back" onclick="prevStep(15)">戻る</button><button
+                        class="btn-next" onclick="processSimulation()">診断する</button></div>
+            </div>
+        </div>
+
+        <div id="result-screen">
+            <h2>📊 分析診断ダッシュボード</h2>
+            <div class="score-row">
+                <div class="score-box">
+                    <div>FIREレベル</div>
+                    <div class="large-number" id="res-fire-level">0</div>
+                </div>
+                <div class="score-box">
+                    <div>資産偏差値</div>
+                    <div class="large-number" id="res-deviation">0</div>
+                </div>
+            </div>
+
+            <div class="chart-box"><canvas id="assetChart"></canvas></div>
+
+            <div class="score-box" style="text-align: left; font-size: 0.95rem;">
+                ・目標年齢時点の想定資産: <strong style="color:var(--primary-color);"><span id="res-projected">0</span>
+                    万円</strong><br>
+                ・必要資産の目安: <strong><span id="res-required">0</span> 万円</strong>
+            </div>
+
+            <div class="advice-box">
+                <div class="advice-title">💡 カスタム・アドバイス</div>
+                <div id="res-advice-text"></div>
+            </div>
+
+            <div class="slider-section">
+                <h3 style="margin-top:0; font-size:1.1rem; color:#0f172a;">シミュレーション値をリアルタイムで変更する</h3>
+                <div class="slider-group">
+                    <label>年間投資額（入金力）</label>
+                    <div class="slider-control">
+                        <input type="range" id="slide-input" min="0" max="500" step="10" oninput="liveUpdate()">
+                        <span class="slider-val" id="val-input">0 万</span>
+                    </div>
+                </div>
+                <div class="slider-group">
+                    <label>目標リタイア年齢</label>
+                    <div class="slider-control">
+                        <input type="range" id="slide-target" min="35" max="70" step="1" oninput="liveUpdate()">
+                        <span class="slider-val" id="val-target">0 歳</span>
+                    </div>
+                </div>
+                <div class="slider-group">
+                    <label>リタイア後の副業収入（月額）</label>
+                    <div class="slider-control">
+                        <input type="range" id="slide-income" min="0" max="40" step="5" oninput="liveUpdate()">
+                        <span class="slider-val" id="val-income">0 万</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-back" style="width:100%; margin-top:24px;" onclick="location.reload()">最初に戻る</button>
+        </div>
+    </div>
+
+    <script>
+        const STATS_MASTER = {
+            ageGroup: { '20s': { avg: 350, sd: 300 }, '30s': { avg: 700, sd: 600 }, '40s': { avg: 1100, sd: 1000 } },
+            incomeModifier: { 'under300': 0.6, '300to500': 1.0, '500to700': 1.5, 'over700': 2.2 },
+            regionModifier: { 'tokyo_center': 1.3, 'tokyo_suburb': 1.1, 'local_metro': 1.0, 'local_city': 0.8, 'other': 0.8 }
+        };
+
+        let appMode = 'pro';
+        let maxSteps = 15;
+        let myChart = null;
+
+        // アプリ起動
+        function startApp(mode) {
+            appMode = mode;
+            maxSteps = (mode === 'quick') ? 4 : 15;
+            document.getElementById('mode-screen').style.display = 'none';
+            document.getElementById('progress-wrapper').style.display = 'block';
+            document.getElementById('questions-form').style.display = 'block';
+            document.querySelector('[data-step="1"]').classList.add('active');
+            updateProgressBar(1);
+            checkHistory();
+        }
+
+        function nextStep(current) {
+            document.querySelector(`[data-step="${current}"]`).classList.remove('active');
+            document.querySelector(`[data-step="${current + 1}"]`).classList.add('active');
+            updateProgressBar(current + 1);
+        }
+
+        function prevStep(current) {
+            document.querySelector(`[data-step="${current}"]`).classList.remove('active');
+            document.querySelector(`[data-step="${current - 1}"]`).classList.add('active');
+            updateProgressBar(current - 1);
+        }
+
+        // クイックモード時の分岐処理
+        function handleModeNext(current) {
+            if (appMode === 'quick') {
+                processSimulation(); // 4問目でそのまま計算へ
+            } else {
+                nextStep(current);
+            }
+        }
+
+        function updateProgressBar(step) {
+            const percentage = (step / maxSteps) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+        }
+
+        // 計算メインロジック
+        function processSimulation() {
+            document.getElementById('questions-form').style.display = 'none';
+            document.getElementById('progress-wrapper').style.display = 'none';
+
+            // データの取得とデフォルト値補正
+            const currentAge = parseInt(document.getElementById('currentAge').value) || 30;
+            const annualIncome = parseInt(document.getElementById('annualIncome').value) || 400;
+            const region = document.getElementById('region').value;
+            const currentAsset = parseInt(document.getElementById('currentAsset').value) || 500;
+
+            // モード別の初期化
+            const annualExpense = (appMode === 'quick') ? 300 : (parseInt(document.getElementById('annualExpense').value) || 300);
+            const annualInput = (appMode === 'quick') ? 150 : (parseInt(document.getElementById('annualInput').value) || 200);
+            const targetAge = (appMode === 'quick') ? 50 : (parseInt(document.getElementById('targetAge').value) || 50);
+            const sideIncome = (appMode === 'quick') ? 5 : parseInt(document.getElementById('sideIncome').value);
+
+            // スライダーの初期値を同期
+            document.getElementById('slide-input').value = annualInput;
+            document.getElementById('slide-target').value = targetAge;
+            document.getElementById('slide-income').value = sideIncome;
+
+            executeCalculations();
+
+            // データのローカルストレージ保存（履歴記録）
+            localStorage.setItem('prev_asset', currentAsset);
+            localStorage.setItem('prev_age', currentAge);
+        }
+
+        function executeCalculations() {
+            const currentAge = parseInt(document.getElementById('currentAge').value) || 30;
+            const annualIncome = parseInt(document.getElementById('annualIncome').value) || 400;
+            const region = document.getElementById('region').value;
+            const currentAsset = parseInt(document.getElementById('currentAsset').value) || 500;
+            const annualExpense = (appMode === 'quick') ? 300 : (parseInt(document.getElementById('annualExpense').value) || 300);
+
+            // スライダー側からの入力値を優先して取得
+            const annualInput = parseInt(document.getElementById('slide-input').value);
+            const targetAge = parseInt(document.getElementById('slide-target').value);
+            const sideIncome = parseInt(document.getElementById('slide-income').value);
+
+            const investStyle = (appMode === 'quick') ? 'index' : document.getElementById('investStyle').value;
+            const fireType = (appMode === 'quick') ? 'side' : document.getElementById('fireType').value;
+            const afterExpenseStyle = (appMode === 'quick') ? 'keep' : document.getElementById('afterExpenseStyle').value;
+            const children = (appMode === 'quick') ? '0' : document.getElementById('children').value;
+            const housingLoan = (appMode === 'quick') ? 'none' : document.getElementById('housingLoan').value;
+            const migration = (appMode === 'quick') ? 'no' : document.getElementById('migration').value;
+
+            // 1. 資産偏差値の計算
+            let ageKey = currentAge < 30 ? '20s' : (currentAge < 40 ? '30s' : '40s');
+            let baseStats = STATS_MASTER.ageGroup[ageKey];
+            let incomeKey = annualIncome < 300 ? 'under300' : (annualIncome <= 500 ? '300to500' : (annualIncome <= 700 ? '500to700' : 'over700'));
+            let adjustedAvg = baseStats.avg * STATS_MASTER.incomeModifier[incomeKey] * STATS_MASTER.regionModifier[region];
+            let adjustedSd = baseStats.sd * STATS_MASTER.incomeModifier[incomeKey] * STATS_MASTER.regionModifier[region];
+            let deviationScore = Math.max(20, Math.min(80, Math.round(((currentAsset - adjustedAvg) / adjustedSd) * 10 + 50)));
+
+            // 2. 複利シミュレーションデータの生成（グラフ用）
+            let interestRate = 0.05;
+            if (investStyle === 'dividend') interestRate = 0.04;
+            if (investStyle === 'active') interestRate = 0.06;
+            if (investStyle === 'cash') interestRate = 0.005;
+
+            let years = targetAge - currentAge;
+            let assetLabels = [];
+            let assetData = [];
+            let tempAsset = currentAsset;
+
+            assetLabels.push(currentAge + "歳");
+            assetData.push(tempAsset);
+
+            for (let i = 1; i <= years; i++) {
+                tempAsset = (tempAsset + annualInput) * (1 + interestRate);
+                assetLabels.push((currentAge + i) + "歳");
+                assetData.push(Math.round(tempAsset));
+            }
+
+            // ライフイベントに伴うペナルティ控除
+            let finalAsset = tempAsset;
+            if (children === '1') finalAsset -= 500;
+            if (children === '2') finalAsset -= 1000;
+            if (housingLoan === 'under4000') finalAsset -= 500;
+            if (housingLoan === 'over4000') finalAsset -= 1000;
+            finalAsset = Math.round(Math.max(0, finalAsset));
+
+            // 3. 必要目標目標額の計算
+            let baseRequiredExpense = annualExpense;
+            if (afterExpenseStyle === 'down') baseRequiredExpense *= 0.8;
+            if (afterExpenseStyle === 'up') baseRequiredExpense *= 1.2;
+            if (migration === 'yes') baseRequiredExpense *= 0.9;
+
+            let netRequiredExpense = Math.max(0, baseRequiredExpense - (sideIncome * 12));
+            let targetRequiredAsset = netRequiredExpense * 25;
+            if (fireType === 'side' && sideIncome === 0) targetRequiredAsset *= 0.75;
+            targetRequiredAsset = Math.round(Math.max(1000, targetRequiredAsset));
+
+            // 4. FIREレベル判定
+            let coverageRatio = finalAsset / targetRequiredAsset;
+            let fireLevel = 1;
+            if (coverageRatio >= 1.2) fireLevel = 10;
+            else if (coverageRatio >= 1.0) fireLevel = 9;
+            else if (coverageRatio >= 0.8) fireLevel = 8;
+            else if (coverageRatio >= 0.6) fireLevel = 7;
+            else if (coverageRatio >= 0.5) fireLevel = 6;
+            else if (coverageRatio >= 0.4) fireLevel = 5;
+            else if (coverageRatio >= 0.3) fireLevel = 4;
+            else if (coverageRatio >= 0.2) fireLevel = 3;
+            else if (coverageRatio >= 0.1) fireLevel = 2;
+
+            // UI出力
+            document.getElementById('res-fire-level').innerText = fireLevel + " / 10";
+            document.getElementById('res-deviation').innerText = "社内/同クラス偏差値: " + deviationScore;
+            document.getElementById('res-projected').innerText = finalAsset.toLocaleString();
+            document.getElementById('res-required').innerText = targetRequiredAsset.toLocaleString();
+
+            // アドバイステキスト
+            let advice = (fireLevel >= 7) ? "極めて高い投資規律が機能しています。後半の複利カーブが急上昇するフェーズです。今後は移住時の資産売却タイミングなど出口戦略に集中しましょう。" : "順調な初動ですが、ライフプランの重みを考慮すると中盤の伸びが鍵になります。スライダーを調整して投資額の最適ラインを見つけてください。";
+            document.getElementById('res-advice-text').innerText = advice;
+
+            // 5. Chart.js 描画/更新
+            renderChart(assetLabels, assetData);
+
+            // ラベル更新
+            document.getElementById('val-input').innerText = annualInput + " 万";
+            document.getElementById('val-target').innerText = targetAge + " 歳";
+            document.getElementById('val-income').innerText = sideIncome + " 万";
+
+            document.getElementById('result-screen').style.display = 'block';
+        }
+
+        function renderChart(labels, data) {
+            const ctx = document.getElementById('assetChart').getContext('2d');
+            if (myChart) {
+                myChart.data.labels = labels;
+                myChart.data.datasets[0].data = data;
+                myChart.update();
+            } else {
+                myChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '想定資産推移 (万円)',
+                            data: data,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            fill: true,
+                            tension: 0.2
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+
+        // スライダー操作時のリアルタイム計算反映
+        function liveUpdate() {
+            executeCalculations();
+        }
+
+        // 過去データのチェック表示
+        function checkHistory() {
+            const prevAsset = localStorage.getItem('prev_asset');
+            const prevAge = localStorage.getItem('prev_age');
+            if (prevAsset) {
+                const banner = document.getElementById('history-banner');
+                banner.innerText = `💡 過去の記録が保存されています: 前回測定時(資産 ${prevAsset}万円)から、さらに複利の軌道が拡大しています。`;
+                banner.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+
+</html>
